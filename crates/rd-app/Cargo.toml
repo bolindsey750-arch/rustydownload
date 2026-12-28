@@ -22,7 +22,7 @@ egui_extras = { version = "0.32", features = ["svg"] }
 rfd = "0.15"
 open = "5"
 notify-rust = "4"
-keepawake = "0.5"
+keepawake = "0.6"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 
 [target.'cfg(windows)'.dependencies]

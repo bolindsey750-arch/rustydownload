@@ -76,7 +76,12 @@ fn load<T: serde::de::DeserializeOwned>(p: &Path) -> Option<T> {
 impl Engine {
     pub fn start(rt: tokio::runtime::Handle, data: PathBuf) -> Result<Engine> {
         std::fs::create_dir_all(&data)?;
-        let settings: Settings = load(&data.join("settings.json")).unwrap_or_default();
+        let mut settings: Settings = load(&data.join("settings.json")).unwrap_or_default();
+        if settings.capture_extensions == crate::settings::OLD_CAPTURE && settings.skip_extensions.is_empty() {
+            let d = Settings::default();
+            settings.capture_extensions = d.capture_extensions;
+            settings.skip_extensions = d.skip_extensions;
+        }
         let mut downloads: Vec<Download> = load(&data.join("downloads.json")).unwrap_or_default();
         for d in &mut downloads {
             match d.status {

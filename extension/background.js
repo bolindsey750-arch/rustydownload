@@ -51,23 +51,77 @@ api.contextMenus.onClicked.addListener((info) => {
   if (url) send(url, { force: true, referrer: info.pageUrl || "", page: info.pageUrl || "" }).catch(() => {});
 });
 
-api.downloads.onCreated.addListener(async (item) => {
-  const url = item.finalUrl || item.url;
-  if (!/^https?:/i.test(url) || item.state !== "in_progress" || item.incognito || item.byExtensionId) return;
-  const { capture, token } = await config();
-  if (!capture || !token) return;
+const MIME_EXT = {
+  "application/zip": "zip", "application/x-zip-compressed": "zip", "application/x-7z-compressed": "7z",
+  "application/vnd.rar": "rar", "application/x-rar-compressed": "rar", "application/x-msdownload": "exe",
+  "application/x-msi": "msi", "application/pdf": "pdf", "application/x-bittorrent": "torrent",
+  "video/mp4": "mp4", "video/webm": "webm", "video/x-matroska": "mkv", "audio/mpeg": "mp3",
+};
+
+function nameOf(url) {
   try {
-    const res = await send(url, {
-      filename: item.filename || "",
+    const u = new URL(url);
+    // Signed storage links often carry the real file name in a query parameter.
+    for (const v of u.searchParams.values()) {
+      const m = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(v);
+      if (m) return decodeURIComponent(m[1]);
+    }
+    return decodeURIComponent(u.pathname.split("/").filter(Boolean).pop() || "");
+  } catch {
+    return "";
+  }
+}
+
+const hasExt = (n) => /\.[a-z0-9]{1,8}$/i.test(n);
+
+function fileName(item) {
+  const given = (item.filename || "").split(/[\\/]/).pop();
+  if (given && hasExt(given)) return given;
+  for (const u of [item.finalUrl, item.url]) {
+    const n = u ? nameOf(u) : "";
+    if (hasExt(n)) return n;
+  }
+  const ext = MIME_EXT[(item.mime || "").toLowerCase()];
+  const base = given || nameOf(item.url) || "download";
+  return ext ? `${base}.${ext}` : base;
+}
+
+async function capture(item) {
+  const url = item.finalUrl || item.url;
+  if (!/^https?:/i.test(url) || item.state !== "in_progress" || item.incognito || item.byExtensionId) return false;
+  const { capture, token } = await config();
+  if (!capture || !token) return false;
+  try {
+    // With the site's cookies the original link keeps working after a signed redirect expires.
+    const link = (await cookiesFor(item.url)) && /^https?:/i.test(item.url) ? item.url : url;
+    const res = await send(link, {
+      originalUrl: link === url ? item.url : url,
+      filename: fileName(item),
+      mime: item.mime || "",
       size: item.fileSize > 0 ? item.fileSize : item.totalBytes > 0 ? item.totalBytes : 0,
       referrer: item.referrer || "",
       page: item.referrer || "",
     });
-    if (res.accepted) {
-      await api.downloads.cancel(item.id);
-      await api.downloads.erase({ id: item.id });
-    }
+    if (!res.accepted) return false;
   } catch {
     // rustydownload is not running: let the browser keep the download.
+    return false;
   }
-});
+  await api.downloads.cancel(item.id).catch(() => {});
+  await api.downloads.erase({ id: item.id }).catch(() => {});
+  return true;
+}
+
+if (api.downloads.onDeterminingFilename) {
+  // Holding this event keeps the browser's save dialog closed until the app has answered.
+  api.downloads.onDeterminingFilename.addListener((item, suggest) => {
+    capture(item).then((taken) => {
+      if (!taken) suggest();
+    }, () => suggest());
+    return true;
+  });
+} else {
+  api.downloads.onCreated.addListener((item) => {
+    capture(item);
+  });
+}

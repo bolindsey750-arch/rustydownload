@@ -228,8 +228,8 @@ impl Default for Settings {
             browser_integration: true,
             browser_port: 47821,
             browser_token: token(),
-            capture_extensions: "zip rar 7z tar gz xz iso exe msi dmg deb rpm apk mp4 mkv webm avi mov mp3 flac wav pdf epub torrent".into(),
-            skip_extensions: String::new(),
+            capture_extensions: "*".into(),
+            skip_extensions: "html htm crx xpi".into(),
             skip_sites: String::new(),
             min_capture_kb: 0,
             remote_enabled: false,
@@ -270,6 +270,9 @@ impl Settings {
         self.site_rules.iter().find(|r| host_matches(&host, &r.host))
     }
 }
+
+/// The narrower capture list shipped in 0.1.0.
+pub const OLD_CAPTURE: &str = "zip rar 7z tar gz xz iso exe msi dmg deb rpm apk mp4 mkv webm avi mov mp3 flac wav pdf epub torrent";
 
 pub fn host_matches(host: &str, pattern: &str) -> bool {
     let p = pattern.trim().trim_start_matches("*.").to_ascii_lowercase();

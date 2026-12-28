@@ -159,7 +159,11 @@ pub mod tray {
     use std::sync::atomic::{AtomicBool, Ordering};
     use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
     use tray_icon::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
-    use windows_sys::Win32::UI::WindowsAndMessaging::{SW_HIDE, SW_RESTORE, SW_SHOW, SetForegroundWindow, ShowWindow};
+    use windows_sys::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        BringWindowToTop, GetForegroundWindow, GetWindowThreadProcessId, HWND_NOTOPMOST, HWND_TOPMOST, IsIconic, SW_HIDE, SW_RESTORE, SW_SHOW, SWP_NOMOVE,
+        SWP_NOSIZE, SWP_SHOWWINDOW, SetForegroundWindow, SetWindowPos, ShowWindow,
+    };
 
     pub struct Tray {
         _icon: TrayIcon,
@@ -169,9 +173,20 @@ pub mod tray {
 
     pub fn show(hwnd: isize) {
         unsafe {
-            ShowWindow(hwnd as _, SW_SHOW);
-            ShowWindow(hwnd as _, SW_RESTORE);
-            SetForegroundWindow(hwnd as _);
+            let h = hwnd as _;
+            ShowWindow(h, if IsIconic(h) != 0 { SW_RESTORE } else { SW_SHOW });
+            // Windows only lets the foreground thread hand over focus, so join it briefly.
+            let me = GetCurrentThreadId();
+            let fg = GetWindowThreadProcessId(GetForegroundWindow(), std::ptr::null_mut());
+            let joined = fg != 0 && fg != me && AttachThreadInput(me, fg, 1) != 0;
+            let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW;
+            SetWindowPos(h, HWND_TOPMOST, 0, 0, 0, 0, flags);
+            SetWindowPos(h, HWND_NOTOPMOST, 0, 0, 0, 0, flags);
+            BringWindowToTop(h);
+            SetForegroundWindow(h);
+            if joined {
+                AttachThreadInput(me, fg, 0);
+            }
         }
     }
     pub fn hide(hwnd: isize) {

@@ -169,7 +169,14 @@ fn bridge_route(e: &Engine, r: &Req) -> Resp {
             if !util::is_supported(&url) {
                 return j(400, json!({"error": "unsupported url"}));
             }
-            let name = str_of(&v, "filename");
+            let mut name = str_of(&v, "filename");
+            let original = str_of(&v, "originalUrl");
+            if extension(&name).is_empty() && !original.is_empty() {
+                let o = util::name_from_url(&original);
+                if !extension(&o).is_empty() {
+                    name = o;
+                }
+            }
             let size = v["size"].as_u64().unwrap_or(0);
             let force = v["force"].as_bool().unwrap_or(false);
             if !force && !should_capture(&s, &url, &name, size) {

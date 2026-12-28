@@ -17,49 +17,45 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            target: x86_64-pc-windows-msvc
-            asset: rustydownload-windows-x64.exe
+            targets: x86_64-pc-windows-msvc
           - os: ubuntu-latest
-            target: x86_64-unknown-linux-gnu
-            asset: rustydownload-linux-x64.tar.gz
+            targets: x86_64-unknown-linux-gnu
           - os: macos-latest
-            target: aarch64-apple-darwin
-            asset: rustydownload-macos-arm64.zip
-          - os: macos-latest
-            target: x86_64-apple-darwin
-            asset: rustydownload-macos-x64.zip
+            targets: aarch64-apple-darwin,x86_64-apple-darwin
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.target }}
+          targets: ${{ matrix.targets }}
       - uses: Swatinem/rust-cache@v2
-        with:
-          key: ${{ matrix.target }}
       - name: Linux dependencies
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libxkbcommon-dev libgl1-mesa-dev libssl-dev pkg-config
-      - run: cargo build --release --locked -p rd-app --target ${{ matrix.target }}
-      - name: Package
+      - name: Build and package
         shell: bash
         run: |
-          mkdir -p dist pkg
-          bin=target/${{ matrix.target }}/release
+          mkdir -p dist
           version=${GITHUB_REF_NAME#v}
-          case "${{ runner.os }}" in
-            Windows)
-              cp "$bin/rustydownload.exe" "dist/${{ matrix.asset }}"
-              ;;
-            Linux)
-              cp "$bin/rustydownload" LICENSE LICENSE-LUCIDE pkg/
-              tar -czf "dist/${{ matrix.asset }}" -C pkg .
-              ;;
-            macOS)
-              app=pkg/rustydownload.app/Contents
-              mkdir -p "$app/MacOS"
-              cp "$bin/rustydownload" "$app/MacOS/"
-              cat > "$app/Info.plist" <<EOF
+          for target in ${TARGETS//,/ }; do
+            cargo build --release --locked -p rd-app --target "$target"
+            bin=target/$target/release
+            rm -rf pkg && mkdir pkg
+            case "$target" in
+              *windows*)
+                cp "$bin/rustydownload.exe" dist/rustydownload-windows-x64.exe
+                ;;
+              *linux*)
+                cp "$bin/rustydownload" LICENSE LICENSE-LUCIDE pkg/
+                tar -czf dist/rustydownload-linux-x64.tar.gz -C pkg .
+                ;;
+              *darwin*)
+                arch=x64
+                [[ $target == aarch64* ]] && arch=arm64
+                app=pkg/rustydownload.app/Contents
+                mkdir -p "$app/MacOS"
+                cp "$bin/rustydownload" "$app/MacOS/"
+                cat > "$app/Info.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0"><dict>
@@ -73,13 +69,16 @@ jobs:
           <key>NSHighResolutionCapable</key><true/>
           </dict></plist>
           EOF
-              codesign --force --deep --sign - pkg/rustydownload.app
-              ditto -c -k --keepParent pkg/rustydownload.app "dist/${{ matrix.asset }}"
-              ;;
-          esac
+                codesign --force --deep --sign - pkg/rustydownload.app
+                ditto -c -k --keepParent pkg/rustydownload.app "dist/rustydownload-macos-$arch.zip"
+                ;;
+            esac
+          done
+        env:
+          TARGETS: ${{ matrix.targets }}
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.target }}
+          name: ${{ matrix.os }}
           path: dist/*
 
   publish:

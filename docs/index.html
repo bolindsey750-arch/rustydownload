@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>rustydownload — a fast download manager</title>
+  <meta name="description" content="rustydownload is a free, open-source download manager for Windows, macOS and Linux. It splits files across many connections and keeps torrents, schedules and a browser extension in one app.">
+  <link rel="icon" href="icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;650&family=Fraunces:opsz,wght@9..144,560&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./"><img src="icon.png" alt="">rustydownload</a>
+      <nav>
+        <a href="#speed">Speed</a>
+        <a href="#features">Features</a>
+        <a href="#download">Download</a>
+        <a href="#install">Install</a>
+      </nav>
+      <a class="btn btn-fill" href="#download">Download</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap">
+        <p class="kicker">Free · MIT licensed · Windows, macOS, Linux</p>
+        <h1>Files arrive sooner.</h1>
+        <p class="lede">rustydownload is a download manager written in Rust. It opens several connections to the same file, picks up interrupted transfers, and keeps HTTP downloads, torrents and a browser extension in one window.</p>
+        <div class="actions">
+          <a class="btn btn-fill" href="https://github.com/bolindsey750-arch/rustydownload/releases/latest/download/rustydownload-windows-x64-setup.exe">Download for Windows</a>
+          <a class="btn btn-line" href="https://github.com/bolindsey750-arch/rustydownload">View the source</a>
+        </div>
+        <p class="fine">No ads, no account and no telemetry. Also available for <a href="https://github.com/bolindsey750-arch/rustydownload/releases/latest/download/rustydownload-macos-arm64.dmg">Apple silicon</a>, <a href="https://github.com/bolindsey750-arch/rustydownload/releases/latest/download/rustydownload-macos-x64.dmg">Intel Macs</a> and <a href="https://github.com/bolindsey750-arch/rustydownload/releases/latest/download/rustydownload-linux-x64.deb">Debian and Ubuntu</a>.</p>
+        <figure class="shot">
+          <img src="screenshots/dark.png" width="1180" height="740" alt="rustydownload in dark mode, showing active downloads and a details pane">
+        </figure>
+      </div>
+    </section>
+
+    <section class="band" id="speed">
+      <div class="wrap">
+        <p class="kicker">Measured, not advertised</p>
+        <h2>Faster when the server allows it.</h2>
+        <p class="lede">A single connection often leaves speed on the table. rustydownload splits a file and downloads the pieces at the same time. On a normal internet connection the network is usually the limit, so the gap gets smaller.</p>
+        <div class="bars">
+          <div class="bar-block">
+            <h3>128 MB file, server capped at 4 MB/s per connection</h3>
+            <div class="row"><b>rustydownload</b><div class="track"><div class="fill ours" style="width:6.5%"></div></div><span class="time">2.09 s</span></div>
+            <div class="row"><b>Free Download Manager</b><div class="track"><div class="fill" style="width:9.1%"></div></div><span class="time">2.90 s</span></div>
+            <div class="row"><b>One connection</b><div class="track"><div class="fill" style="width:100%"></div></div><span class="time">32.0 s</span></div>
+          </div>
+          <div class="bar-block">
+            <h3>1 GB file, no speed cap</h3>
+            <div class="row"><b>rustydownload</b><div class="track"><div class="fill ours" style="width:48%"></div></div><span class="time">0.60 s</span></div>
+            <div class="row"><b>Free Download Manager</b><div class="track"><div class="fill" style="width:100%"></div></div><span class="time">1.24 s</span></div>
+          </div>
+          <div class="bar-block">
+            <h3>366 MB Blender installer from the same mirror</h3>
+            <div class="row"><b>rustydownload</b><div class="track"><div class="fill ours" style="width:96%"></div></div><span class="time">43.3 s</span></div>
+            <div class="row"><b>Free Download Manager</b><div class="track"><div class="fill" style="width:100%"></div></div><span class="time">45.0 s</span></div>
+          </div>
+        </div>
+        <p class="fine">One PC with an Intel Core i7-14700KF, 32 GB of memory and an SSD, on Windows 11. Local tests are the median of three runs. Shorter bars finished sooner.</p>
+      </div>
+    </section>
+
+    <section class="band" id="features">
+      <div class="wrap">
+        <p class="kicker">What it does</p>
+        <h2>The download manager, without the clutter.</h2>
+        <div class="grid grid-3">
+          <article class="card"><h3>Many connections</h3><p>HTTP and HTTPS files are split into pieces. Interrupted downloads resume, including after a restart.</p></article>
+          <article class="card"><h3>More than the web</h3><p>FTP, HLS streams, Metalink files, mirrors, magnets and <code>.torrent</code> files all land in the same list.</p></article>
+          <article class="card"><h3>Browser handoff</h3><p>The extension sends downloads to the app and stops the browser from saving a second copy.</p></article>
+          <article class="card"><h3>Queues and limits</h3><p>Traffic modes, per-file speed limits, schedules, and a choice to sleep or shut down when everything finishes.</p></article>
+          <article class="card"><h3>Easy to find later</h3><p>Categories, tags, search, checksums, a details pane with live connections, and a trash you can restore from.</p></article>
+          <article class="card"><h3>On your phone</h3><p>Remote control works over your local network. Nothing is sent to an account or a cloud service.</p></article>
+        </div>
+        <div class="gallery">
+          <figure>
+            <img src="screenshots/light.png" alt="rustydownload in light mode with the connections pane open">
+            <figcaption>Light mode, with each connection shown separately.</figcaption>
+          </figure>
+          <figure>
+            <img src="screenshots/settings.png" alt="Traffic settings with Snail, Low, Medium and High modes">
+            <figcaption>Traffic modes keep downloads from taking the whole connection.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="download">
+      <div class="wrap">
+        <p class="kicker">Installers</p>
+        <h2>Get the app.</h2>
+        <p class="lede">Each file installs rustydownload. The browser extension is separate, and it needs the desktop app.</p>
+        <div class="downloads">
+          <a class="dl" href="https://github.com/bolindsey750-arch/rustydownload/releases/latest/download/rustydownload-windows-x64-setup.exe"><strong>Windows 10/11, 64-bit</strong><span>Setup.exe</span></a>
+          <a class="dl" href="https://github.com/bolindsey750-arch/rustydownload/releases/latest/download/rustydownload-macos-arm64.dmg"><strong>macOS, Apple silicon</strong><span>Disk image</span></a>
+          <a class="dl" href="https://github.com/bolindsey750-arch/rustydownload/releases/latest/download/rustydownload-macos-x64.dmg"><strong>macOS, Intel</strong><span>Disk image</span></a>
+          <a class="dl" href="https://github.com/bolindsey750-arch/rustydownload/releases/latest/download/rustydownload-linux-x64.deb"><strong>Linux, Debian and Ubuntu</strong><span>.deb package</span></a>
+          <a class="dl" href="https://chromewebstore.google.com/detail/rustydownload/mdcndebaahldhkfgbhldboegllcegdbf"><strong>Chrome, Edge and Brave</strong><span>Chrome Web Store</span></a>
+          <a class="dl" href="https://github.com/bolindsey750-arch/rustydownload/releases/latest/download/rustydownload-extension-firefox.zip"><strong>Firefox</strong><span>Extension zip</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="install">
+      <div class="wrap">
+        <p class="kicker">First launch</p>
+        <h2>A few clicks, then it is yours.</h2>
+        <ol class="steps">
+          <li><strong>Run the installer.</strong> On Windows, open the setup file. On macOS, drag rustydownload into Applications. On Linux, open the <code>.deb</code> or run <code>sudo apt install ./rustydownload-linux-x64.deb</code>.</li>
+          <li><strong>Windows may warn you.</strong> The builds are not signed yet. If SmartScreen appears, choose More info, then Run anyway.</li>
+          <li><strong>Connect the extension.</strong> In the app, open Settings, then Browser, and copy the pairing code. Paste it into the extension and save.</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>rustydownload is free and open source.</span>
+      <span>
+        <a href="https://github.com/bolindsey750-arch/rustydownload">GitHub</a>
+        ·
+        <a href="privacy.html">Privacy</a>
+        ·
+        <a href="https://github.com/bolindsey750-arch/rustydownload/blob/main/LICENSE">MIT license</a>
+      </span>
+    </div>
+  </footer>
+</body>
+</html>

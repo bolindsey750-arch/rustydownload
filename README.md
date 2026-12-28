@@ -6,6 +6,8 @@ rustydownload is an open-source remake of Free Download Manager. It splits files
 
 No ads. No account. No telemetry.
 
+Website: [bolindsey750-arch.github.io/rustydownload](https://bolindsey750-arch.github.io/rustydownload/)
+
 ![rustydownload in dark mode](docs/screenshots/dark.png)
 
 ## Download

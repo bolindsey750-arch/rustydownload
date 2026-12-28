@@ -5,20 +5,26 @@
 <title>rustydownload</title>
 <style>
   body { width: 320px; margin: 0; padding: 16px; background: #1c1c20; color: #f0f0f2; font: 13px system-ui, sans-serif; }
-  h1 { font-size: 16px; margin: 0 0 10px; } h1 span { color: #ff6a1a; }
+  h1 { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 0 0 12px; } h1 b { color: #ff6a1a; font-weight: inherit; }
   input[type=password] { width: 100%; box-sizing: border-box; padding: 8px; border-radius: 6px; border: 1px solid #3a3a40; background: #26262b; color: inherit; }
   label { display: block; margin: 10px 0 6px; }
-  button { margin-top: 12px; padding: 8px 14px; border: 0; border-radius: 6px; background: #ff6a1a; color: #fff; font: inherit; cursor: pointer; }
-  p { color: #a0a0a8; margin: 8px 0 0; }
+  input[type=checkbox] { accent-color: #ff6a1a; }
+  small { display: block; color: #a0a0a8; margin: -2px 0 0 22px; line-height: 1.35; }
+  button { margin-top: 14px; padding: 8px 14px; border: 0; border-radius: 6px; background: #ff6a1a; color: #fff; font: inherit; cursor: pointer; }
+  p { color: #a0a0a8; margin: 10px 0 0; line-height: 1.4; }
+  a { color: #ff8a4a; }
 </style>
 </head>
 <body>
-  <h1><span>rusty</span>download</h1>
+  <h1><img src="icons/32.png" width="22" height="22" alt=""><span><b>rusty</b>download</span></h1>
   <label for="code">Pairing code</label>
-  <input id="code" type="password" placeholder="Copy it from Settings › Browser">
+  <input id="code" type="password" placeholder="Copy it from Settings › Browser" autocomplete="off">
   <label><input id="capture" type="checkbox"> Capture browser downloads</label>
+  <label><input id="cookies" type="checkbox"> Share site cookies with the app</label>
+  <small>Needed for downloads that require you to be signed in. Cookies only go to the app on this computer.</small>
   <button id="save">Save</button>
   <p id="status"></p>
+  <p>Requires the <a href="https://github.com/bolindsey750-arch/rustydownload/releases/latest" target="_blank" rel="noopener">rustydownload desktop app</a>.</p>
   <script src="options.js"></script>
 </body>
 </html>

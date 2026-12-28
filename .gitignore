@@ -1,3 +1,4 @@
 /target
 *.rdpart
 /data
+/store/*.zip

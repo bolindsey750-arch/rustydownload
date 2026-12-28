@@ -38,7 +38,8 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then exit 0; fi
           mkdir -p dist chrome firefox
           cp extension/background.js extension/options.html extension/options.js chrome/
-          cp chrome/* firefox/
+          cp -r extension/icons chrome/
+          cp -r chrome/* firefox/
           cp extension/manifest.json chrome/manifest.json
           cp extension/manifest.firefox.json firefox/manifest.json
           (cd chrome && zip -qr ../dist/rustydownload-extension-chrome.zip .)

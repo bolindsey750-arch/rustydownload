@@ -44,7 +44,21 @@ jobs:
           cp extension/manifest.firefox.json firefox/manifest.json
           (cd chrome && zip -qr ../dist/rustydownload-extension-chrome.zip .)
           (cd firefox && zip -qr ../dist/rustydownload-extension-firefox.zip .)
-          cat > notes.md <<'EOF'
+          version=${TAG#v}
+          : > notes.md
+          for section in Fixed Added Changed; do
+            entries=$(awk -v v="## $version" -v s="### $section" '
+              { sub(/\r$/, "") }
+              /^## / { inver = ($0 == v); insec = 0; next }
+              /^### / { insec = inver && ($0 == s); next }
+              insec && NF { print }
+            ' CHANGELOG.md)
+            if [ -z "$entries" ]; then
+              entries="Nothing was $(echo "$section" | tr 'A-Z' 'a-z')."
+            fi
+            printf '## %s\n\n%s\n\n' "$section" "$entries" >> notes.md
+          done
+          cat >> notes.md <<'EOF'
           ## Download
 
           | Platform | File |
@@ -58,7 +72,7 @@ jobs:
 
           On Windows, run the setup file. On macOS, open the `.dmg` and drag rustydownload into Applications. On Linux, open the `.deb` or run `sudo apt install ./rustydownload-linux-x64.deb`. Each platform appears below as soon as its build finishes. The builds are unsigned, so Windows SmartScreen or macOS Gatekeeper may ask you to confirm the first launch.
           EOF
-          gh release create "$TAG" dist/* --title "rustydownload $TAG" --notes-file notes.md --generate-notes --latest
+          gh release create "$TAG" dist/* --title "rustydownload $TAG" --notes-file notes.md --latest
 
   build:
     needs: create

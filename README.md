@@ -21,6 +21,10 @@ No ads. No account. No telemetry.
 
 On Windows, just run the `.exe`. All versions are on the [Releases page](https://github.com/bolindsey750-arch/rustydownload/releases).
 
+## Speed
+
+![rustydownload speed compared with Free Download Manager and a single-connection download](docs/screenshots/benchmark.png)
+
 ## Screenshots
 
 ![Light mode showing parallel connections](docs/screenshots/light.png)

@@ -149,6 +149,28 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     std::fs::rename(&tmp, path)
 }
 
+/// Lets out-of-order writes skip NTFS zero-filling the gap before them.
+pub fn set_sparse(file: &std::fs::File, on: bool) {
+    #[cfg(windows)]
+    {
+        use std::ffi::c_void;
+        use std::os::windows::io::AsRawHandle;
+        #[link(name = "kernel32")]
+        unsafe extern "system" {
+            fn DeviceIoControl(h: *mut c_void, code: u32, inp: *const c_void, in_len: u32, out: *mut c_void, out_len: u32, ret: *mut u32, ov: *mut c_void) -> i32;
+        }
+        const FSCTL_SET_SPARSE: u32 = 0x0009_00C4;
+        let flag = on as u8;
+        let mut ret = 0u32;
+        // SAFETY: the handle is valid for the call and all pointers refer to live locals.
+        unsafe {
+            DeviceIoControl(file.as_raw_handle(), FSCTL_SET_SPARSE, (&flag as *const u8).cast(), 1, std::ptr::null_mut(), 0, &mut ret, std::ptr::null_mut());
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = (file, on);
+}
+
 pub fn write_at(file: &std::fs::File, mut buf: &[u8], mut off: u64) -> std::io::Result<()> {
     while !buf.is_empty() {
         #[cfg(windows)]

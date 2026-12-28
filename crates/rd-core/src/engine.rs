@@ -47,6 +47,7 @@ pub struct Inner {
     addons: Mutex<Vec<Addon>>,
     pub(crate) rt: tokio::runtime::Handle,
     shutdown: AtomicBool,
+    kick: tokio::sync::Notify,
     waker: Mutex<Option<Box<dyn Fn() + Send + Sync>>>,
     pub(crate) servers: Mutex<Vec<tokio::task::JoinHandle<()>>>,
 }
@@ -97,6 +98,7 @@ impl Engine {
             torrents: Torrents::default(),
             rt: rt.clone(),
             shutdown: AtomicBool::new(false),
+            kick: tokio::sync::Notify::new(),
             waker: Mutex::new(None),
             servers: Mutex::new(vec![]),
         }));
@@ -302,6 +304,7 @@ impl Engine {
             }
         });
         self.log(id, "Added");
+        self.kick.notify_one();
         self.wake();
         Ok(id)
     }
@@ -342,6 +345,7 @@ impl Engine {
                 d.trashed = false;
             }
         });
+        self.kick.notify_one();
         self.wake();
     }
 
@@ -567,7 +571,10 @@ impl Engine {
         let mut saved = Instant::now();
         let mut acc = 0.0;
         while !self.shutdown.load(Ordering::Relaxed) {
-            tokio::time::sleep(Duration::from_millis(250)).await;
+            tokio::select! {
+                _ = tokio::time::sleep(Duration::from_millis(250)) => {}
+                _ = self.kick.notified() => {}
+            }
             let dt = last.elapsed().as_secs_f64();
             last = Instant::now();
             acc += dt;
@@ -765,6 +772,7 @@ impl Engine {
                 self.emit(Event::Failed(id, name, msg));
             }
         }
+        self.kick.notify_one();
         self.wake();
     }
 

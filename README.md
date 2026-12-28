@@ -6,6 +6,27 @@ rustydownload is an open-source remake of Free Download Manager. It splits files
 
 No ads. No account. No telemetry.
 
+![rustydownload in dark mode](docs/screenshots/dark.png)
+
+## Download
+
+| Platform | Download |
+| --- | --- |
+| Windows 10/11 (64-bit) | [rustydownload-windows-x64.exe](https://github.com/bolindsey750-arch/rustydownload/releases/latest/download/rustydownload-windows-x64.exe) |
+| macOS (Apple Silicon) | [rustydownload-macos-arm64.zip](https://github.com/bolindsey750-arch/rustydownload/releases/latest/download/rustydownload-macos-arm64.zip) |
+| macOS (Intel) | [rustydownload-macos-x64.zip](https://github.com/bolindsey750-arch/rustydownload/releases/latest/download/rustydownload-macos-x64.zip) |
+| Linux (64-bit) | [rustydownload-linux-x64.tar.gz](https://github.com/bolindsey750-arch/rustydownload/releases/latest/download/rustydownload-linux-x64.tar.gz) |
+| Chrome, Edge, Brave extension | [rustydownload-extension-chrome.zip](https://github.com/bolindsey750-arch/rustydownload/releases/latest/download/rustydownload-extension-chrome.zip) |
+| Firefox extension | [rustydownload-extension-firefox.zip](https://github.com/bolindsey750-arch/rustydownload/releases/latest/download/rustydownload-extension-firefox.zip) |
+
+On Windows, just run the `.exe`. All versions are on the [Releases page](https://github.com/bolindsey750-arch/rustydownload/releases).
+
+## Screenshots
+
+![Light mode showing parallel connections](docs/screenshots/light.png)
+
+<img src="docs/screenshots/settings.png" alt="Traffic settings" width="49%"> <img src="docs/screenshots/grid.png" alt="Grid view in light mode" width="49%">
+
 ## Features
 
 ### Downloading
@@ -54,7 +75,7 @@ No ads. No account. No telemetry.
 - Portable mode: put an empty file named `portable` next to the executable
 - Dark, light and system themes, accent colors, and core interface labels in 24 languages
 
-## Build
+## Build from source
 
 Install [Rust](https://rustup.rs), then:
 

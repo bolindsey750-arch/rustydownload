@@ -143,21 +143,25 @@ enum Source {
 }
 
 impl Source {
-    async fn next(&mut self, buf: &mut Vec<u8>) -> Result<bool> {
+    /// Appends the next chunk to `buf` and returns its length (0 at the end).
+    async fn next(&mut self, buf: &mut Vec<u8>) -> Result<usize> {
         match self {
-            Source::Http(r) => match r.chunk().await? {
-                Some(c) => {
-                    buf.clear();
-                    buf.extend_from_slice(&c);
-                    Ok(true)
+            Source::Http(r) => loop {
+                match r.chunk().await? {
+                    Some(c) if c.is_empty() => continue,
+                    Some(c) => {
+                        buf.extend_from_slice(&c);
+                        return Ok(c.len());
+                    }
+                    None => return Ok(0),
                 }
-                None => Ok(false),
             },
             Source::Stream(s) | Source::Ftp(_, s) => {
-                buf.resize(128 * 1024, 0);
-                let n = s.read(buf).await?;
-                buf.truncate(n);
-                Ok(n > 0)
+                let at = buf.len();
+                buf.resize(at + 256 * 1024, 0);
+                let n = s.read(&mut buf[at..]).await;
+                buf.truncate(at + *n.as_ref().unwrap_or(&0));
+                Ok(n?)
             }
         }
     }
@@ -216,6 +220,8 @@ struct Ctx {
     d: Download,
     live: Arc<Live>,
     file: File,
+    part: std::path::PathBuf,
+    first: Mutex<Option<reqwest::Response>>,
     sources: Vec<String>,
     ranged: bool,
     min: u64,
@@ -277,11 +283,14 @@ impl std::error::Error for RangeLost {}
 
 async fn worker(c: Arc<Ctx>, idx: usize) -> Result<()> {
     let mut src_i = idx % c.sources.len();
+    // Windows serializes writes that share one handle, so each worker gets its own.
+    let own = if cfg!(windows) && idx > 0 { OpenOptions::new().write(true).open(&c.part).ok() } else { None };
+    let file = own.as_ref().unwrap_or(&c.file);
     loop {
         if c.live.cancelled() {
             return Ok(());
         }
-        let url = c.sources[src_i].clone();
+        let url = c.sources[src_i % c.sources.len()].clone();
         let host = util::host_of(&url);
         let guard = loop {
             let l = c.e.limits();
@@ -301,7 +310,7 @@ async fn worker(c: Arc<Ctx>, idx: usize) -> Result<()> {
             return Ok(());
         };
         c.live.conns.fetch_add(1, Ordering::Relaxed);
-        let res = run_segment(&c, seg, &mut src_i).await;
+        let res = run_segment(&c, seg, &mut src_i, file, idx > 0).await;
         c.live.conns.fetch_sub(1, Ordering::Relaxed);
         c.live.release(seg);
         drop(guard);
@@ -309,10 +318,9 @@ async fn worker(c: Arc<Ctx>, idx: usize) -> Result<()> {
     }
 }
 
-async fn run_segment(c: &Ctx, seg: usize, src_i: &mut usize) -> Result<()> {
+async fn run_segment(c: &Ctx, seg: usize, src_i: &mut usize, file: &File, extra: bool) -> Result<()> {
     let mut attempt = 0u32;
-    let mut buf = Vec::with_capacity(256 * 1024);
-    let mut pending = Vec::with_capacity(512 * 1024);
+    let mut pending = Vec::with_capacity(1024 * 1024);
     loop {
         let s = c.live.segments.lock().unwrap()[seg];
         if s.remaining() == 0 || c.live.cancelled() {
@@ -321,22 +329,33 @@ async fn run_segment(c: &Ctx, seg: usize, src_i: &mut usize) -> Result<()> {
         let url = c.sources[*src_i % c.sources.len()].clone();
         let mut progressed = false;
         let res: Result<()> = async {
-            let mut src = open(c, &url, s.pos, s.end).await?;
+            let reuse = if seg == 0 && s.pos == 0 { c.first.lock().unwrap().take() } else { None };
+            let mut src = match reuse {
+                Some(r) => Source::Http(r),
+                None => open(c, &url, s.pos, s.end).await?,
+            };
             let t = Duration::from_secs(c.timeout.max(5));
             let mut last = std::time::Instant::now();
+            let (mut pos, mut end) = (s.pos, s.end);
             loop {
                 if c.live.cancelled() {
                     break;
                 }
-                let more = tokio::time::timeout(t, src.next(&mut buf)).await.context("Connection stalled")??;
-                if !more {
+                let n = if matches!(src, Source::Http(_)) {
+                    // The HTTP client already enforces a read timeout.
+                    src.next(&mut pending).await?
+                } else {
+                    tokio::time::timeout(t, src.next(&mut pending)).await.context("Connection stalled")??
+                };
+                if n == 0 {
                     break;
                 }
                 progressed = true;
-                pending.extend_from_slice(&buf);
-                c.live.throttle(&c.e, buf.len()).await;
-                if pending.len() >= 256 * 1024 || last.elapsed() > Duration::from_millis(200) {
-                    let keep = c.live.write(seg, &c.file, &pending)?;
+                c.live.throttle(&c.e, n).await;
+                if pending.len() >= 512 * 1024 || pos + pending.len() as u64 >= end || last.elapsed() > Duration::from_millis(200) {
+                    let keep = c.live.write(seg, file, &pending)?;
+                    let cur = c.live.segments.lock().unwrap()[seg];
+                    (pos, end) = (cur.pos, cur.end);
                     pending.clear();
                     last = std::time::Instant::now();
                     if !keep {
@@ -354,7 +373,7 @@ async fn run_segment(c: &Ctx, seg: usize, src_i: &mut usize) -> Result<()> {
         }
         .await;
         if !pending.is_empty() {
-            c.live.write(seg, &c.file, &pending)?;
+            c.live.write(seg, file, &pending)?;
             pending.clear();
         }
         if c.live.cancelled() {
@@ -383,12 +402,19 @@ async fn run_segment(c: &Ctx, seg: usize, src_i: &mut usize) -> Result<()> {
             attempt = 0;
         }
         attempt += 1;
+        // A server that refuses extra connections is better served by the ones it accepted.
+        let m = err.to_string();
+        let limited = m.contains("429") || m.contains("503");
+        if extra && !progressed && c.sources.len() == 1 && c.live.conns.load(Ordering::Relaxed) > 1 && (attempt > 1 || limited || m.contains("403")) {
+            return Err(err);
+        }
         *src_i += 1;
-        if attempt > c.retries {
+        if attempt > if limited { c.retries.max(10) } else { c.retries } {
             return Err(err);
         }
         c.e.log(c.d.id, format!("Retrying after error: {err}"));
-        tokio::time::sleep(Duration::from_millis(500 * attempt as u64)).await;
+        let wait = if limited { 2000 * attempt.min(5) as u64 } else { 500 * attempt as u64 };
+        tokio::time::sleep(Duration::from_millis(wait)).await;
     }
 }
 
@@ -396,7 +422,9 @@ pub async fn run(e: Engine, id: Id, live: Arc<Live>) -> Result<()> {
     let mut d = e.get(id).ok_or_else(|| anyhow!("Download was removed"))?;
     let s = e.settings();
     let mut p = None;
+    let mut first = None;
     let mut last = anyhow!("No source");
+    let fresh = d.kind == Kind::Http && d.segments.is_empty();
     let mut candidates = vec![d.url.clone()];
     candidates.extend(d.mirrors.iter().filter(|m| crate::model::kind_of(m) == d.kind).cloned());
     for attempt in 0..=s.retries.min(3) {
@@ -406,7 +434,16 @@ pub async fn run(e: Engine, id: Id, live: Arc<Live>) -> Result<()> {
             }
             let mut probe_d = d.clone();
             probe_d.url = u.clone();
-            match probe(&e, &probe_d).await {
+            let res = if fresh {
+                // Ask for the whole file up front so this response can become the first segment.
+                http::open_probe(&e.client(), &probe_d, u, "bytes=0-").await.map(|(r, resp)| {
+                    first = Some(resp);
+                    r
+                })
+            } else {
+                probe(&e, &probe_d).await
+            };
+            match res {
                 Ok(r) => {
                     p = Some((u.clone(), r));
                     break;
@@ -447,6 +484,7 @@ pub async fn run(e: Engine, id: Id, live: Arc<Live>) -> Result<()> {
         d.segments.iter().filter(|x| x.remaining() > 0).map(|x| Segment { start: x.pos, pos: x.pos, end: x.end }).collect()
     } else if ranged {
         let size = p.size.unwrap();
+        util::set_sparse(&file, true);
         file.set_len(size)?;
         split(size, want, min)
     } else {
@@ -477,7 +515,7 @@ pub async fn run(e: Engine, id: Id, live: Arc<Live>) -> Result<()> {
     let n = if ranged { want.max(1) } else { 1 };
     e.log(id, format!("Downloading with up to {n} connections from {} source(s)", sources.len()));
 
-    let ctx = Arc::new(Ctx { e: e.clone(), d: d.clone(), live: live.clone(), file, sources, ranged, min, retries: s.retries, timeout: s.timeout_secs });
+    let ctx = Arc::new(Ctx { e: e.clone(), d: d.clone(), live: live.clone(), file, part, first: Mutex::new(first), sources, ranged, min, retries: s.retries, timeout: s.timeout_secs });
     let mut set = tokio::task::JoinSet::new();
     for i in 0..n as usize {
         set.spawn(worker(ctx.clone(), i));
@@ -515,6 +553,9 @@ pub async fn run(e: Engine, id: Id, live: Arc<Live>) -> Result<()> {
     }
     let total = d.size.unwrap_or_else(|| segs.iter().map(|s| s.pos).max().unwrap_or(0));
     ctx.file.set_len(total)?;
+    if ranged {
+        util::set_sparse(&ctx.file, false);
+    }
     drop(ctx);
     e.update(id, |x| {
         x.size = Some(total);

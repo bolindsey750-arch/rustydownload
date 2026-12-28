@@ -52,6 +52,13 @@ pub fn request(client: &reqwest::Client, d: &Download, url: &str) -> reqwest::Re
         if let Ok(v) = HeaderValue::from_str(&d.referer) {
             h.insert(header::REFERER, v);
         }
+    } else if !h.contains_key(header::REFERER) {
+        // Some hosts refuse browser user agents that arrive without a referrer.
+        if let Ok(v) = url::Url::parse(url).map(|u| format!("{}/", u.origin().ascii_serialization())) {
+            if let Ok(v) = HeaderValue::from_str(&v) {
+                h.insert(header::REFERER, v);
+            }
+        }
     }
     let mut r = client.get(url).headers(h);
     if primary && !d.username.is_empty() {
@@ -76,7 +83,12 @@ fn hv(h: &HeaderMap, k: header::HeaderName) -> Option<String> {
 }
 
 pub async fn probe(client: &reqwest::Client, d: &Download, url: &str) -> Result<Probe> {
-    let mut resp = request(client, d, url).header(header::RANGE, "bytes=0-0").send().await?;
+    Ok(open_probe(client, d, url, "bytes=0-0").await?.0)
+}
+
+/// Probes a server and hands back the open response so its body can be reused.
+pub async fn open_probe(client: &reqwest::Client, d: &Download, url: &str, range: &str) -> Result<(Probe, reqwest::Response)> {
+    let mut resp = request(client, d, url).header(header::RANGE, range).send().await?;
     if resp.status() == reqwest::StatusCode::RANGE_NOT_SATISFIABLE || resp.status() == reqwest::StatusCode::METHOD_NOT_ALLOWED {
         resp = request(client, d, url).send().await?;
     }
@@ -109,7 +121,7 @@ pub async fn probe(client: &reqwest::Client, d: &Download, url: &str) -> Result<
             name = format!("{name}.{ext}");
         }
     }
-    Ok(Probe {
+    let p = Probe {
         name,
         size,
         resumable,
@@ -117,7 +129,8 @@ pub async fn probe(client: &reqwest::Client, d: &Download, url: &str) -> Result<
         etag: hv(h, header::ETAG).filter(|e| !e.starts_with("W/")),
         last_modified: hv(h, header::LAST_MODIFIED),
         final_url,
-    })
+    };
+    Ok((p, resp))
 }
 
 fn ext_for_mime(m: &str) -> Option<&'static str> {

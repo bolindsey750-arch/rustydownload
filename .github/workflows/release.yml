@@ -1,0 +1,122 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            asset: rustydownload-windows-x64.exe
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            asset: rustydownload-linux-x64.tar.gz
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            asset: rustydownload-macos-arm64.zip
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            asset: rustydownload-macos-x64.zip
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      - name: Linux dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libxkbcommon-dev libgl1-mesa-dev libssl-dev pkg-config
+      - run: cargo build --release --locked -p rd-app --target ${{ matrix.target }}
+      - name: Package
+        shell: bash
+        run: |
+          mkdir -p dist pkg
+          bin=target/${{ matrix.target }}/release
+          version=${GITHUB_REF_NAME#v}
+          case "${{ runner.os }}" in
+            Windows)
+              cp "$bin/rustydownload.exe" "dist/${{ matrix.asset }}"
+              ;;
+            Linux)
+              cp "$bin/rustydownload" LICENSE LICENSE-LUCIDE pkg/
+              tar -czf "dist/${{ matrix.asset }}" -C pkg .
+              ;;
+            macOS)
+              app=pkg/rustydownload.app/Contents
+              mkdir -p "$app/MacOS"
+              cp "$bin/rustydownload" "$app/MacOS/"
+              cat > "$app/Info.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+          <key>CFBundleName</key><string>rustydownload</string>
+          <key>CFBundleDisplayName</key><string>rustydownload</string>
+          <key>CFBundleIdentifier</key><string>app.rustydownload</string>
+          <key>CFBundleExecutable</key><string>rustydownload</string>
+          <key>CFBundlePackageType</key><string>APPL</string>
+          <key>CFBundleShortVersionString</key><string>$version</string>
+          <key>CFBundleVersion</key><string>$version</string>
+          <key>NSHighResolutionCapable</key><true/>
+          </dict></plist>
+          EOF
+              codesign --force --deep --sign - pkg/rustydownload.app
+              ditto -c -k --keepParent pkg/rustydownload.app "dist/${{ matrix.asset }}"
+              ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: dist/*
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Package browser extensions
+        run: |
+          mkdir -p chrome firefox
+          cp extension/background.js extension/options.html extension/options.js chrome/
+          cp chrome/* firefox/
+          cp extension/manifest.json chrome/manifest.json
+          cp extension/manifest.firefox.json firefox/manifest.json
+          (cd chrome && zip -qr ../dist/rustydownload-extension-chrome.zip .)
+          (cd firefox && zip -qr ../dist/rustydownload-extension-firefox.zip .)
+          (cd dist && sha256sum * > SHA256SUMS.txt)
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<'EOF'
+          ## Download
+
+          | Platform | File |
+          | --- | --- |
+          | Windows 10/11 (64-bit) | `rustydownload-windows-x64.exe` |
+          | macOS (Apple Silicon) | `rustydownload-macos-arm64.zip` |
+          | macOS (Intel) | `rustydownload-macos-x64.zip` |
+          | Linux (64-bit) | `rustydownload-linux-x64.tar.gz` |
+          | Chrome, Edge, Brave | `rustydownload-extension-chrome.zip` |
+          | Firefox | `rustydownload-extension-firefox.zip` |
+
+          On Windows, run the `.exe` directly. The builds are unsigned, so Windows SmartScreen or macOS Gatekeeper may ask you to confirm the first launch.
+          EOF
+          gh release create "$GITHUB_REF_NAME" dist/* --title "rustydownload $GITHUB_REF_NAME" --notes-file notes.md --generate-notes --latest

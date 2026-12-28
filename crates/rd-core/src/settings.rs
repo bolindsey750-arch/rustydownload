@@ -40,7 +40,7 @@ pub struct Limits {
 
 impl Default for Limits {
     fn default() -> Self {
-        Limits { download_kbps: 0, upload_kbps: 0, max_connections: 64, per_server: 16, simultaneous: 6 }
+        Limits { download_kbps: 0, upload_kbps: 0, max_connections: 96, per_server: 32, simultaneous: 6 }
     }
 }
 
@@ -192,7 +192,7 @@ impl Default for Settings {
                 Limits { download_kbps: 8192, upload_kbps: 1024, max_connections: 24, per_server: 8, simultaneous: 3 },
                 Limits::default(),
             ],
-            connections_per_file: 8,
+            connections_per_file: 16,
             min_segment_kb: 512,
             retries: 5,
             timeout_secs: 30,

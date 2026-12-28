@@ -153,6 +153,51 @@ pub fn app_icon(size: u32) -> Vec<u8> {
     px
 }
 
+/// Gives the frameless window the system's rounded corners, border and shadow.
+#[cfg(windows)]
+pub mod frame {
+    use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+    use windows_sys::Win32::Graphics::Dwm::{DWMWA_BORDER_COLOR, DWMWA_COLOR_DEFAULT, DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND, DwmSetWindowAttribute};
+    use windows_sys::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{DefWindowProcW, IsZoomed, NCCALCSIZE_PARAMS, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetWindowPos, WM_NCCALCSIZE};
+
+    fn set(hwnd: isize, attr: i32, v: u32) {
+        unsafe { DwmSetWindowAttribute(hwnd as HWND, attr as _, (&v as *const u32).cast(), 4) };
+    }
+
+    unsafe extern "system" fn proc(h: HWND, msg: u32, w: WPARAM, l: LPARAM, _: usize, _: usize) -> LRESULT {
+        unsafe {
+            if msg == WM_NCCALCSIZE && w != 0 && IsZoomed(h) == 0 {
+                let p = &mut *(l as *mut NCCALCSIZE_PARAMS);
+                let top = p.rgrc[0].top;
+                // Keep the system's side and bottom frame, and draw over the caption.
+                DefWindowProcW(h, msg, w, l);
+                p.rgrc[0].top = top;
+                return 0;
+            }
+            DefSubclassProc(h, msg, w, l)
+        }
+    }
+
+    pub fn apply(hwnd: isize) {
+        unsafe {
+            SetWindowSubclass(hwnd as HWND, Some(proc), 1, 0);
+            SetWindowPos(hwnd as HWND, std::ptr::null_mut(), 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+        style(hwnd);
+    }
+
+    fn style(hwnd: isize) {
+        set(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND as u32);
+        set(hwnd, DWMWA_BORDER_COLOR, DWMWA_COLOR_DEFAULT);
+    }
+
+    pub fn theme(hwnd: isize, dark: bool) {
+        set(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, dark as u32);
+        style(hwnd);
+    }
+}
+
 #[cfg(windows)]
 pub mod tray {
     use std::sync::Arc;

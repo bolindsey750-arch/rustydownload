@@ -215,6 +215,10 @@ impl App {
         let tray = if hwnd != 0 && shot.is_none() { platform::tray::create(hwnd, ctx.clone(), e.clone()) } else { None };
         #[cfg(windows)]
         let glass_ok = window_vibrancy::apply_mica(cc, Some(true)).is_ok();
+        #[cfg(windows)]
+        if hwnd != 0 {
+            platform::frame::apply(hwnd);
+        }
         #[cfg(not(windows))]
         let glass_ok = false;
 
@@ -552,6 +556,13 @@ impl App {
         #[cfg(windows)]
         if self.glass_ok {
             let _ = if glass { window_vibrancy::apply_mica(frame, Some(dark)) } else { window_vibrancy::clear_mica(frame) };
+        }
+        #[cfg(windows)]
+        {
+            use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+            if let Ok(RawWindowHandle::Win32(h)) = frame.window_handle().map(|h| h.as_raw()) {
+                platform::frame::theme(h.hwnd.get(), dark);
+            }
         }
         #[cfg(not(windows))]
         let _ = frame;

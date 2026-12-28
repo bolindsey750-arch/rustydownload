@@ -1,0 +1,25 @@
+name: Attach macOS build
+
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  attach:
+    if: github.event.workflow_run.id == 52229261464
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: macos-latest
+          path: dist
+          run-id: 52229261464
+          github-token: ${{ github.token }}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload v0.1.0 dist/* --clobber -R ${{ github.repository }}

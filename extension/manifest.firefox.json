@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "rustydownload",
+  "version": "0.1.0",
+  "description": "Send downloads from your browser to rustydownload.",
+  "permissions": ["downloads", "contextMenus", "storage", "cookies"],
+  "host_permissions": ["http://127.0.0.1/*", "<all_urls>"],
+  "background": { "scripts": ["background.js"] },
+  "action": { "default_title": "rustydownload", "default_popup": "options.html" },
+  "options_ui": { "page": "options.html" },
+  "browser_specific_settings": { "gecko": { "id": "rustydownload@extension" } }
+}

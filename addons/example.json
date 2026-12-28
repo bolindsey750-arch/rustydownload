@@ -1,0 +1,8 @@
+{
+  "name": "Example mirror",
+  "description": "Rewrites example.org view links to direct file links",
+  "version": "1.0",
+  "enabled": true,
+  "hosts": ["example.org"],
+  "rewrite": ["/view/", "/files/"]
+}

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>rustydownload</title>
+<style>
+  body { width: 320px; margin: 0; padding: 16px; background: #1c1c20; color: #f0f0f2; font: 13px system-ui, sans-serif; }
+  h1 { font-size: 16px; margin: 0 0 10px; } h1 span { color: #ff6a1a; }
+  input[type=password] { width: 100%; box-sizing: border-box; padding: 8px; border-radius: 6px; border: 1px solid #3a3a40; background: #26262b; color: inherit; }
+  label { display: block; margin: 10px 0 6px; }
+  button { margin-top: 12px; padding: 8px 14px; border: 0; border-radius: 6px; background: #ff6a1a; color: #fff; font: inherit; cursor: pointer; }
+  p { color: #a0a0a8; margin: 8px 0 0; }
+</style>
+</head>
+<body>
+  <h1><span>rusty</span>download</h1>
+  <label for="code">Pairing code</label>
+  <input id="code" type="password" placeholder="Copy it from Settings › Browser">
+  <label><input id="capture" type="checkbox"> Capture browser downloads</label>
+  <button id="save">Save</button>
+  <p id="status"></p>
+  <script src="options.js"></script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rustydownload remote</title>
+<style>
+  :root { color-scheme: dark; --bg:#141416; --card:#1f1f23; --line:#2e2e34; --text:#f2f2f3; --muted:#9a9aa2; --accent:#ff6a1a; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.4 system-ui, sans-serif; }
+  main { max-width:720px; margin:0 auto; padding:20px 16px 48px; }
+  h1 { font-size:20px; margin:0 0 16px; } h1 span { color:var(--accent); }
+  form, .row { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
+  input { flex:1; min-width:0; background:var(--card); border:1px solid var(--line); color:var(--text); border-radius:8px; padding:10px 12px; font:inherit; }
+  button { background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 12px; font:inherit; cursor:pointer; }
+  button.primary, button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .item { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:8px; }
+  .name { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .meta { color:var(--muted); font-size:13px; margin:4px 0 8px; }
+  .bar { height:5px; background:var(--line); border-radius:3px; overflow:hidden; margin-bottom:10px; }
+  .bar i { display:block; height:100%; background:var(--accent); }
+  .actions { display:flex; gap:6px; } .actions button { padding:5px 10px; font-size:13px; }
+  #err { color:#ff7b72; margin-bottom:12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1><span>rusty</span>download</h1>
+  <div id="err"></div>
+  <form id="login" hidden><input id="token" placeholder="Access token from Settings › Remote control" autocomplete="off"><button class="primary">Connect</button></form>
+  <section id="app" hidden>
+    <form id="add"><input id="url" placeholder="Paste a link or magnet" inputmode="url"><button class="primary">Add</button></form>
+    <div class="row"><button data-a="resume-all">Resume all</button><button data-a="pause-all">Pause all</button></div>
+    <div class="row" id="modes"></div>
+    <div id="list"></div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let token = location.hash.slice(1) || localStorage.getItem('rd') || '';
+if (location.hash) { localStorage.setItem('rd', token); history.replaceState(null, '', '/'); }
+async function api(path, body) {
+  const r = await fetch('/api/' + path, { method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + token }, body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 401) { $('login').hidden = false; $('app').hidden = true; throw new Error('Enter a valid access token'); }
+  const v = await r.json();
+  if (!r.ok) throw new Error(v.error || 'Request failed');
+  return v;
+}
+const size = b => { if (b == null) return '?'; const u = ['B','KB','MB','GB','TB']; let i = 0; while (b >= 1024 && i < 4) { b /= 1024; i++; } return (i ? b.toFixed(1) : b) + ' ' + u[i]; };
+const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
+let actionError = '';
+const act = (p, b = {}) => { actionError = ''; return api(p, b).then(refresh).then(() => true).catch(e => { actionError = $('err').textContent = e.message; return false; }); };
+let last = '';
+$('modes').replaceChildren(...['Snail','Low','Medium','High'].map(m => { const b = el('button', '', m); b.onclick = () => act('traffic', { mode: m }); return b; }));
+async function refresh() {
+  if (!token) { $('login').hidden = false; return; }
+  try {
+    const v = await api('list');
+    $('login').hidden = true; $('app').hidden = false; $('err').textContent = actionError;
+    const snap = JSON.stringify(v);
+    if (snap === last) return;
+    last = snap;
+    for (const b of $('modes').children) b.className = b.textContent === v.traffic ? 'on' : '';
+    $('list').replaceChildren(...v.items.map(d => {
+      const it = el('div', 'item');
+      const meta = [d.status, size(d.done) + ' / ' + size(d.size)];
+      if (d.speed > 0) meta.push(size(d.speed) + '/s');
+      const bar = el('div', 'bar'), fill = el('i'); fill.style.width = (d.progress * 100).toFixed(1) + '%'; bar.append(fill);
+      const a = el('div', 'actions');
+      if (!d.finished) { const b = el('button', '', d.active ? 'Pause' : 'Resume'); b.onclick = () => act(d.active ? 'pause' : 'resume', { id: d.id }); a.append(b); }
+      const x = el('button', '', 'Remove'); x.onclick = () => act('remove', { id: d.id }); a.append(x);
+      it.append(el('div', 'name', d.name), el('div', 'meta', meta.join(' · ')), bar, a);
+      return it;
+    }));
+    if (!v.items.length) $('list').append(el('p', 'meta', 'No downloads yet.'));
+  } catch (e) { last = ''; $('err').textContent = e.message; }
+}
+$('login').onsubmit = e => { e.preventDefault(); token = $('token').value.trim(); localStorage.setItem('rd', token); refresh(); };
+$('add').onsubmit = e => { e.preventDefault(); act('add', { url: $('url').value }).then(ok => { if (ok) $('url').value = ''; }); };
+document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => act(b.dataset.a));
+refresh(); setInterval(() => { if (!$('app').hidden) refresh(); }, 1500);
+</script>
+</body>
+</html>

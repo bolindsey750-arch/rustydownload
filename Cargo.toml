@@ -1,0 +1,39 @@
+[workspace]
+resolver = "3"
+members = ["crates/rd-core", "crates/rd-app"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+rd-core = { path = "crates/rd-core" }
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "fs", "io-util", "net", "time", "sync", "process"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream", "socks", "http2", "charset", "cookies"] }
+url = "2"
+chrono = { version = "0.4", features = ["serde"] }
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true
+debug = false
+
+[profile.fast]
+inherits = "release"
+lto = false
+codegen-units = 16
+incremental = true

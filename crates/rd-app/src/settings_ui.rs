@@ -244,8 +244,8 @@ fn page(a: &mut App, ui: &mut Ui, s: &mut Settings) {
                 if button(ui, &t, "New code").clicked() { s.browser_token = token(); }
                 if button(ui, &t, "Copy").clicked() { ui.ctx().copy_text(format!("{}:{}", s.browser_port, s.browser_token)); a.toast("Pairing code copied", false); }
             });
-            setting_row(ui, &t, "puzzle", "Get the extension", "Load the extension folder from the repository in Chrome, Edge or Firefox", |ui| {
-                if button(ui, &t, "Open").clicked() { platform::open("https://github.com/bolindsey750-arch/rustydownload/tree/main/extension"); }
+            setting_row(ui, &t, "puzzle", "Get the extension", "Install it from the Chrome Web Store. It works in Chrome, Edge and Brave.", |ui| {
+                if button(ui, &t, "Open").clicked() { platform::open("https://chromewebstore.google.com/detail/rustydownload/mdcndebaahldhkfgbhldboegllcegdbf"); }
             });
             section(ui, &t, "Capture files with these extensions");
             ui.add(egui::TextEdit::multiline(&mut s.capture_extensions).desired_rows(2).desired_width(f32::INFINITY));

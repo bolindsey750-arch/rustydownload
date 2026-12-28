@@ -16,7 +16,7 @@ No ads. No account. No telemetry.
 | macOS (Apple Silicon) | [rustydownload-macos-arm64.dmg](https://github.com/bolindsey750-arch/rustydownload/releases/latest/download/rustydownload-macos-arm64.dmg) |
 | macOS (Intel) | [rustydownload-macos-x64.dmg](https://github.com/bolindsey750-arch/rustydownload/releases/latest/download/rustydownload-macos-x64.dmg) |
 | Linux (Debian, Ubuntu) | [rustydownload-linux-x64.deb](https://github.com/bolindsey750-arch/rustydownload/releases/latest/download/rustydownload-linux-x64.deb) |
-| Chrome, Edge, Brave extension | [rustydownload-extension-chrome.zip](https://github.com/bolindsey750-arch/rustydownload/releases/latest/download/rustydownload-extension-chrome.zip) |
+| Chrome, Edge, Brave extension | [Chrome Web Store](https://chromewebstore.google.com/detail/rustydownload/mdcndebaahldhkfgbhldboegllcegdbf) |
 | Firefox extension | [rustydownload-extension-firefox.zip](https://github.com/bolindsey750-arch/rustydownload/releases/latest/download/rustydownload-extension-firefox.zip) |
 
 On Windows, run the setup file. On macOS, open the `.dmg` and drag rustydownload into Applications. On Linux, open the `.deb` or run `sudo apt install ./rustydownload-linux-x64.deb`. All versions are on the [Releases page](https://github.com/bolindsey750-arch/rustydownload/releases).
@@ -72,7 +72,7 @@ On Windows, run the setup file. On macOS, open the `.dmg` and drag rustydownload
 - ZIP extraction
 
 ### Integration
-- [Browser extension](extension/README.md) for Chrome, Edge and Firefox
+- [Browser extension](extension/README.md) for [Chrome, Edge and Brave](https://chromewebstore.google.com/detail/rustydownload/mdcndebaahldhkfgbhldboegllcegdbf), and Firefox
 - Remote control from your phone over your local network
 - Notifications, launch at startup and a system tray on Windows
 - Command line: `rustydownload <url>`

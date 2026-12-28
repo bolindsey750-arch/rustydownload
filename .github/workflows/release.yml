@@ -49,14 +49,14 @@ jobs:
 
           | Platform | File |
           | --- | --- |
-          | Windows 10/11 (64-bit) | `rustydownload-windows-x64.exe` |
-          | macOS (Apple Silicon) | `rustydownload-macos-arm64.zip` |
-          | macOS (Intel) | `rustydownload-macos-x64.zip` |
-          | Linux (64-bit) | `rustydownload-linux-x64.tar.gz` |
+          | Windows 10/11 (64-bit) | `rustydownload-windows-x64-setup.exe` |
+          | macOS (Apple Silicon) | `rustydownload-macos-arm64.dmg` |
+          | macOS (Intel) | `rustydownload-macos-x64.dmg` |
+          | Linux (Debian, Ubuntu) | `rustydownload-linux-x64.deb` |
           | Chrome, Edge, Brave | `rustydownload-extension-chrome.zip` |
           | Firefox | `rustydownload-extension-firefox.zip` |
 
-          On Windows, run the `.exe` directly. Each platform appears below as soon as its build finishes. The builds are unsigned, so Windows SmartScreen or macOS Gatekeeper may ask you to confirm the first launch.
+          On Windows, run the setup file. On macOS, open the `.dmg` and drag rustydownload into Applications. On Linux, open the `.deb` or run `sudo apt install ./rustydownload-linux-x64.deb`. Each platform appears below as soon as its build finishes. The builds are unsigned, so Windows SmartScreen or macOS Gatekeeper may ask you to confirm the first launch.
           EOF
           gh release create "$TAG" dist/* --title "rustydownload $TAG" --notes-file notes.md --generate-notes --latest
 
@@ -86,6 +86,10 @@ jobs:
       - name: Linux dependencies
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libxkbcommon-dev libgl1-mesa-dev libssl-dev pkg-config
+      - name: Install Inno Setup
+        if: runner.os == 'Windows'
+        shell: bash
+        run: test -f "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" || choco install innosetup -y --no-progress
       - name: Build and publish
         shell: bash
         run: |
@@ -94,40 +98,20 @@ jobs:
           for target in ${TARGETS//,/ }; do
             cargo build --release --locked -p rd-app --target "$target"
             bin=target/$target/release
-            rm -rf pkg && mkdir pkg
             case "$target" in
               *windows*)
-                asset=dist/rustydownload-windows-x64.exe
-                cp "$bin/rustydownload.exe" "$asset"
+                asset=dist/rustydownload-windows-x64-setup.exe
+                MSYS2_ARG_CONV_EXCL='*' "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" "/DVersion=$version" "/DSource=..\\target\\$target\\release\\rustydownload.exe" packaging/windows.iss
                 ;;
               *linux*)
-                asset=dist/rustydownload-linux-x64.tar.gz
-                cp "$bin/rustydownload" LICENSE LICENSE-LUCIDE pkg/
-                tar -czf "$asset" -C pkg .
+                asset=dist/rustydownload-linux-x64.deb
+                bash packaging/linux.sh "$bin/rustydownload" "$version" "$asset"
                 ;;
               *darwin*)
                 arch=x64
                 if [[ $target == aarch64* ]]; then arch=arm64; fi
-                asset=dist/rustydownload-macos-$arch.zip
-                app=pkg/rustydownload.app/Contents
-                mkdir -p "$app/MacOS"
-                cp "$bin/rustydownload" "$app/MacOS/"
-                cat > "$app/Info.plist" <<EOF
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0"><dict>
-          <key>CFBundleName</key><string>rustydownload</string>
-          <key>CFBundleDisplayName</key><string>rustydownload</string>
-          <key>CFBundleIdentifier</key><string>app.rustydownload</string>
-          <key>CFBundleExecutable</key><string>rustydownload</string>
-          <key>CFBundlePackageType</key><string>APPL</string>
-          <key>CFBundleShortVersionString</key><string>$version</string>
-          <key>CFBundleVersion</key><string>$version</string>
-          <key>NSHighResolutionCapable</key><true/>
-          </dict></plist>
-          EOF
-                codesign --force --deep --sign - pkg/rustydownload.app
-                ditto -c -k --keepParent pkg/rustydownload.app "$asset"
+                asset=dist/rustydownload-macos-$arch.dmg
+                bash packaging/macos.sh "$bin/rustydownload" "$version" "$asset"
                 ;;
             esac
             gh release upload "$TAG" "$asset" --clobber

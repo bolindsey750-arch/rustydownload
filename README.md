@@ -12,14 +12,14 @@ No ads. No account. No telemetry.
 
 | Platform | Download |
 | --- | --- |
-| Windows 10/11 (64-bit) | [rustydownload-windows-x64.exe](https://github.com/bolindsey750-arch/rustydownload/releases/latest/download/rustydownload-windows-x64.exe) |
-| macOS (Apple Silicon) | [rustydownload-macos-arm64.zip](https://github.com/bolindsey750-arch/rustydownload/releases/latest/download/rustydownload-macos-arm64.zip) |
-| macOS (Intel) | [rustydownload-macos-x64.zip](https://github.com/bolindsey750-arch/rustydownload/releases/latest/download/rustydownload-macos-x64.zip) |
-| Linux (64-bit) | [rustydownload-linux-x64.tar.gz](https://github.com/bolindsey750-arch/rustydownload/releases/latest/download/rustydownload-linux-x64.tar.gz) |
+| Windows 10/11 (64-bit) | [rustydownload-windows-x64-setup.exe](https://github.com/bolindsey750-arch/rustydownload/releases/latest/download/rustydownload-windows-x64-setup.exe) |
+| macOS (Apple Silicon) | [rustydownload-macos-arm64.dmg](https://github.com/bolindsey750-arch/rustydownload/releases/latest/download/rustydownload-macos-arm64.dmg) |
+| macOS (Intel) | [rustydownload-macos-x64.dmg](https://github.com/bolindsey750-arch/rustydownload/releases/latest/download/rustydownload-macos-x64.dmg) |
+| Linux (Debian, Ubuntu) | [rustydownload-linux-x64.deb](https://github.com/bolindsey750-arch/rustydownload/releases/latest/download/rustydownload-linux-x64.deb) |
 | Chrome, Edge, Brave extension | [rustydownload-extension-chrome.zip](https://github.com/bolindsey750-arch/rustydownload/releases/latest/download/rustydownload-extension-chrome.zip) |
 | Firefox extension | [rustydownload-extension-firefox.zip](https://github.com/bolindsey750-arch/rustydownload/releases/latest/download/rustydownload-extension-firefox.zip) |
 
-On Windows, just run the `.exe`. All versions are on the [Releases page](https://github.com/bolindsey750-arch/rustydownload/releases).
+On Windows, run the setup file. On macOS, open the `.dmg` and drag rustydownload into Applications. On Linux, open the `.deb` or run `sudo apt install ./rustydownload-linux-x64.deb`. All versions are on the [Releases page](https://github.com/bolindsey750-arch/rustydownload/releases).
 
 ## Speed
 

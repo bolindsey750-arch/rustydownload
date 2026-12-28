@@ -2,3 +2,4 @@
 *.rdpart
 /data
 /store/*.zip
+/dist

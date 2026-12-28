@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macOS is built by the release workflow.
+        # macOS is built when a release is published.
         os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:

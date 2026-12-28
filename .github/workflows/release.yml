@@ -1,5 +1,8 @@
 name: Release
 
+# Tag pushes build Linux here. Windows and macOS are built locally with
+# packaging/release.ps1. Run this workflow manually to build any platform on GitHub.
+
 on:
   push:
     tags: ["v*"]
@@ -28,7 +31,7 @@ jobs:
     steps:
       - id: platforms
         env:
-          PLATFORMS: ${{ inputs.platforms || 'windows-latest,ubuntu-latest,macos-latest' }}
+          PLATFORMS: ${{ inputs.platforms || 'ubuntu-latest' }}
         run: echo "list=$(jq -cn --arg p "$PLATFORMS" '$p | split(",")')" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
